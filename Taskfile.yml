@@ -1,0 +1,73 @@
+version: '3'
+
+tasks:
+  # Setup
+  setup:
+    desc: Create a Python virtual environment
+    cmds:
+      - uv venv
+    status:
+      - test -d .venv
+
+  install:
+    desc: Install the package in development mode with all dependencies
+    deps: [setup]
+    cmds:
+      - . .venv/bin/activate && uv pip install -e ".[dev]"
+    status:
+      - .venv/bin/python -c "import software_agents"
+
+  # Development
+  format:
+    desc: Format code using ruff
+    cmds:
+      - . .venv/bin/activate && ruff format src tests
+
+  check:
+    desc: Check code with ruff and fix issues
+    cmds:
+      - . .venv/bin/activate && ruff check --fix src tests
+
+  typecheck:
+    desc: Check type hints with mypy
+    cmds:
+      - . .venv/bin/activate && mypy src
+
+  test:
+    desc: Run tests with coverage
+    cmds:
+      - . .venv/bin/activate && pytest -v --cov=src --cov-report=term-missing tests/
+
+  # Build & Release
+  build:
+    desc: Build the package
+    cmds:
+      - . .venv/bin/activate && python -m build
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - rm -rf build/ dist/ *.egg-info/
+      - find . -type d -name "__pycache__" -exec rm -r {} +
+      - find . -type f -name "*.py[co]" -delete
+
+  # All-in-one commands
+  dev:
+    desc: Run all checks (format, lint, test)
+    cmds:
+      - task: format
+      - task: check
+      - task: typecheck
+      - task: test
+
+  # Documentation
+  docs:
+    desc: Generate documentation
+    cmds:
+      - echo "Documentation generation not yet configured"
+
+  # Help
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
